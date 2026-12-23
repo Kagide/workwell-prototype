@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>WorkWell prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f3f6f4;--p:#fff;--ink:#15251f;--soft:#52635b;--rule:#cfd9d3;--go:#0b5d43;--due:#a3320b;--book:#7a5200}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.warn{background:var(--ink);color:#fff;padding:10px 16px;text-align:center}
+.wrap{max-width:1080px;margin:auto;padding:24px 16px 56px}h1{font-size:34px;line-height:1.1;margin:0}h2{font-size:21px;line-height:1.25;margin:0 0 10px}p{margin:0 0 12px}.soft{color:var(--soft)}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid #7c8d85;background:#fff;padding:8px 12px;border-radius:6px}button{cursor:pointer}
+.main{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #d98a00;outline-offset:2px}
+.views{display:flex;gap:8px;margin:20px 0}.views button[aria-pressed=true]{background:var(--ink);color:#fff}
+section{background:var(--p);border:1px solid var(--rule);border-radius:8px;padding:18px;margin-bottom:16px}
+.nums{display:flex;flex-wrap:wrap;gap:10px 36px}.nums b{display:block;font-size:30px;line-height:1.1}
+.row{display:grid;grid-template-columns:32px 1.3fr 1.3fr 1fr 1fr;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:11px 0}.row input{width:22px;height:22px;min-height:0;margin:0}.row small{display:block;color:var(--soft);font-size:14px}
+.Due{color:var(--due);font-weight:600}.Booked{color:var(--book);font-weight:600}.Done{color:var(--go);font-weight:600}
+form,.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px}label{display:grid;gap:4px;font-size:14px;color:var(--soft)}label>*{font-size:16px;color:var(--ink)}
+.case{border-top:1px solid var(--rule);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}.case div{display:flex;flex-wrap:wrap;gap:8px}
+#msg{min-height:26px;color:var(--go);font-weight:600;margin:0 0 12px}[hidden]{display:none!important}
+@media(max-width:640px){.row{grid-template-columns:32px 1fr 1fr}.row>:nth-child(4){grid-column:2}label,label>*,form button,.bar button{width:100%}}
+</style></head><body>
+<div class="warn">Prototype. All workers, clinics and results are made up. Do not enter real health information.</div>
+<div class="wrap"><h1>WorkWell</h1><p class="soft">Yearly health check-ups for workers in risky jobs. Example date: 12 January 2027.</p>
+<div class="views" role="group" aria-label="Choose a view"><button id="vE" aria-pressed="true">Employer view</button><button id="vC" aria-pressed="false">Clinic view</button></div>
+<p id="msg" role="status"></p>
+<div id="E"><section><h2>Example Construction Ltd</h2><div class="nums" id="nums"></div></section>
+<section><h2>Workers exposed to hazards</h2><p class="soft">Select the workers who are due, then book them. You see whether a check-up is done, never the medical result.</p><div id="list"></div>
+<div class="bar"><label>Clinic<select id="clinic"><option>Example Clinic A, Kigali</option><option>Example Clinic B, Musanze</option></select></label><label>Date<input type="date" id="date" value="2027-01-20" min="2027-01-12"></label><button class="main" id="book" disabled>Book selected workers</button></div></section>
+<section><h2>Add a worker</h2><form id="add"><label>Name<input id="n" required maxlength="50"></label><label>Job<input id="j" required maxlength="50"></label><label>Main hazard<select id="h"><option>Dust</option><option>Noise</option><option>Chemicals</option><option>Heavy lifting</option><option>Work at height</option></select></label><button>Add worker</button></form></section>
+<section><h2>Record for a labour inspection</h2><p class="soft">A list of check-ups with dates and clinics. It contains no medical results.</p><button id="rec" aria-expanded="false">Show record</button><div id="record" hidden></div></section></div>
+<div id="C" hidden><section><h2>Booked check-ups</h2><p class="soft">Only the clinic sees this page.</p><div id="booked"></div></section>
+<section><h2>Workers who need care</h2><p class="soft">They stay on this list until the clinic confirms they have been seen.</p><div id="care"></div></section></div>
+<button id="reset">Start the example again</button></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TODAY='2027-01-12',fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'None recorded';
+let W,sel;
+function start(){sel=new Set();W=[['Worker 1','Mason','Dust','2025-11-03'],['Worker 2','Welder','Chemicals',''],['Worker 3','Crane operator','Work at height','2026-09-14'],['Worker 4','Drill operator','Noise','2025-12-08'],['Worker 5','Labourer','Heavy lifting','2026-06-22'],['Worker 6','Painter','Chemicals','2026-01-05']].map((a,i)=>({id:i+1,name:a[0],job:a[1],haz:a[2],last:a[3],book:null,clinic:a[3]?'Example Clinic A, Kigali':'',care:null}));$('msg').textContent='';draw()}
+const due=w=>!w.last||w.last<'2026-01-12',st=w=>w.book?'Booked':due(w)?'Due':'Done';
+function draw(){const c=s=>W.filter(w=>st(w)==s).length;
+$('nums').innerHTML=[['Due',c('Due')],['Booked',c('Booked')],['Done',c('Done')],['Workers',W.length]].map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('');
+$('list').innerHTML=W.map(w=>{const s=st(w);return `<div class="row"><span>${s=='Due'?`<input type="checkbox" data-s="${w.id}" aria-label="Select ${esc(w.name)}" ${sel.has(w.id)?'checked':''}>`:''}</span><span>${esc(w.name)}<small>${esc(w.job)}</small></span><span>${esc(w.haz)}</span><span><small>Last check-up</small>${fmt(w.last)}</span><span class="${s}">${s}${w.book?`<small>${fmt(w.book.date)}</small>`:''}</span></div>`}).join('');
+$('book').disabled=!sel.size||!$('date').value||$('date').value<TODAY;
+const b=W.filter(w=>w.book);$('booked').innerHTML=b.length?b.map(w=>`<div class="case"><span>${esc(w.name)}, ${esc(w.job)}<br><span class="soft">${esc(w.haz)}. ${fmt(w.book.date)}, ${esc(w.book.clinic)}</span></span><div><button data-r="ok" data-i="${w.id}">Done, no care needed</button><button data-r="care" data-i="${w.id}">Done, needs care</button><button data-r="miss" data-i="${w.id}">Did not come</button></div></div>`).join(''):'<p>No bookings yet. Book a worker in the employer view.</p>';
+const k=W.filter(w=>w.care);$('care').innerHTML=k.length?k.map(w=>`<div class="case"><span>${esc(w.name)}<br><span class="soft">${w.care=='open'?'Waiting to be seen':'Seen by a health worker'}</span></span>${w.care=='open'?`<div><button data-seen="${w.id}">Confirm worker was seen</button></div>`:''}</div>`).join(''):'<p>No one is waiting for care.</p>';
+$('record').innerHTML=W.map(w=>`<div class="case"><span>${esc(w.name)}, ${esc(w.job)}</span><span>${w.last?fmt(w.last)+', '+esc(w.clinic):'No check-up recorded'}</span></div>`).join('')}
+function view(e){$('E').hidden=!e;$('C').hidden=e;$('vE').setAttribute('aria-pressed',e);$('vC').setAttribute('aria-pressed',!e);$('msg').textContent=''}
+$('vE').onclick=()=>view(true);$('vC').onclick=()=>view(false);$('reset').onclick=()=>{start();view(true)};
+$('date').oninput=()=>{$('book').disabled=!sel.size||!$('date').value||$('date').value<TODAY};
+$('list').onchange=e=>{const i=+e.target.dataset.s;if(i){e.target.checked?sel.add(i):sel.delete(i);$('book').disabled=!sel.size||!$('date').value||$('date').value<TODAY}};
+$('book').onclick=()=>{const n=sel.size;W.forEach(w=>{if(sel.has(w.id))w.book={date:$('date').value,clinic:$('clinic').value}});sel.clear();draw();$('msg').textContent=`${n} booked. In the real product, each worker would get a text message.`};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('n').value.trim(),j=$('j').value.trim();if(!n||!j)return;W.push({id:Math.max(...W.map(w=>w.id))+1,name:n,job:j,haz:$('h').value,last:'',book:null,clinic:'',care:null});e.target.reset();draw();$('msg').textContent='Worker added and marked as due.'};
+$('booked').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const w=W.find(x=>x.id==b.dataset.i),r=b.dataset.r;if(r!='miss'){w.last=w.book.date;w.clinic=w.book.clinic;w.care=r=='care'?'open':null}w.book=null;draw();$('msg').textContent=r=='miss'?'Marked as missed. The employer will see the worker as due again.':'Saved. The employer will see only "Done".'};
+$('care').onclick=e=>{const b=e.target.closest('[data-seen]');if(!b)return;W.find(x=>x.id==b.dataset.seen).care='seen';draw();$('msg').textContent='Follow-up confirmed.'};
+$('rec').onclick=()=>{const h=$('record').hidden=!$('record').hidden;$('rec').setAttribute('aria-expanded',!h);$('rec').textContent=h?'Show record':'Hide record'};
+start();
+</script></body></html>
